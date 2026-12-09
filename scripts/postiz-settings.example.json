@@ -1,0 +1,33 @@
+{
+  "tiktok": {
+    "privacy_level": "SELF_ONLY",
+    "content_posting_method": "DIRECT_POST"
+  },
+  "youtube": {
+    "type": "unlisted"
+  },
+  "discord": {
+    "channel": "REPLACE_WITH_DISCORD_CHANNEL_ID"
+  },
+  "slack": {
+    "channel": "REPLACE_WITH_SLACK_CHANNEL_ID"
+  },
+  "reddit": {
+    "subreddit": [
+      {
+        "value": {
+          "subreddit": "REPLACE_WITH_SUBREDDIT",
+          "title": "New clip",
+          "type": "video",
+          "is_flair_required": false
+        }
+      }
+    ]
+  },
+  "pinterest": {
+    "board": "REPLACE_WITH_BOARD_ID"
+  },
+  "medium": {
+    "publication": ""
+  }
+}

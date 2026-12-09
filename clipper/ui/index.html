@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clipper</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #fbfbfd;
+      --line: #dfe3ea;
+      --line-strong: #c8d0db;
+      --text: #1f2937;
+      --muted: #667085;
+      --accent: #1f6a5a;
+      --accent-soft: #e8f3f0;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --warn: #b54708;
+      --warn-soft: #fffaeb;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.4;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+    .config-badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.ok { background: #ecfdf3; color: #027a48; border-color: #abefc6; }
+    .badge.missing { background: #fffaeb; color: #b54708; border-color: #fedf89; }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .panel-header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .panel-body { padding: 16px; }
+
+    /* Forms */
+    label { display: block; font-size: 12px; font-weight: 600; color: #344054; margin-bottom: 5px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    input[type="text"], input[type="number"], input[type="url"], input[type="datetime-local"], select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font: inherit;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 90px; resize: vertical; font-family: var(--mono); font-size: 12px; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #d9ece8;
+      border-color: #7fb5a8;
+    }
+    .field { margin-bottom: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media (max-width: 700px) { .row, .row-3 { grid-template-columns: 1fr; } }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #344054; margin-bottom: 10px; }
+    .check input { width: 15px; height: 15px; margin: 0; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { background: #f9fafb; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: #185a4d; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Video list */
+    .video-list { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+    .video-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #eef0f4;
+      cursor: pointer;
+    }
+    .video-item:hover { background: #fafbfc; }
+    .video-item.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .video-item:last-child { border-bottom: none; }
+    .video-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; word-break: break-word; }
+    .video-meta { font-size: 11px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .empty { padding: 20px 16px; color: var(--muted); font-size: 13px; }
+
+    /* Detail */
+    .detail-empty {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .detail-empty h3 { margin: 0 0 6px; color: #344054; font-size: 16px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px 16px;
+      margin-bottom: 18px;
+    }
+    .meta-item .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+    .meta-item .v { font-size: 13px; word-break: break-word; }
+    .meta-item .v.mono { font-family: var(--mono); font-size: 12px; }
+    .stages { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .stage-pill {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: #f2f4f7; color: #667085; border: 1px solid #e4e7ec;
+    }
+    .stage-pill.done { background: #ecfdf3; color: #027a48; border-color: #abefc6; }
+    .stage-pill.partial { background: #fffaeb; color: #b54708; border-color: #fedf89; }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 20px 0 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .section-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+    /* Clips */
+    .clips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .clip-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .clip-video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #111;
+      display: block;
+    }
+    .clip-video.vertical { aspect-ratio: 9 / 16; max-height: 420px; margin: 0 auto; }
+    .clip-body { padding: 12px; }
+    .clip-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+    .clip-name { font-size: 13px; font-weight: 650; }
+    .clip-time { font-size: 11px; color: var(--muted); white-space: nowrap; font-family: var(--mono); }
+    .clip-text {
+      font-size: 12px; color: #475467;
+      max-height: 72px; overflow: auto;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+    .clip-foot { font-size: 11px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      background: #f2f4f7; color: #475467; font-size: 11px;
+    }
+    .pill.ok { background: #ecfdf3; color: #027a48; }
+    .pill.warn { background: #fffaeb; color: #b54708; }
+
+    /* Jobs */
+    .jobs-list { list-style: none; margin: 0; padding: 0; }
+    .job-item { padding: 10px 16px; border-bottom: 1px solid #eef0f4; font-size: 12px; }
+    .job-item:last-child { border-bottom: none; }
+    .job-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .job-kind { font-weight: 650; }
+    .job-status { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f2f4f7; color: #667085; }
+    .job-status.running { background: #eff8ff; color: #175cd3; }
+    .job-status.done { background: #ecfdf3; color: #027a48; }
+    .job-status.error { background: #fef3f2; color: #b42318; }
+    .job-msg { color: #475467; word-break: break-word; }
+    .job-err { color: var(--danger); margin-top: 4px; white-space: pre-wrap; font-family: var(--mono); font-size: 11px; max-height: 90px; overflow: auto; }
+    .progress-wrap { margin-top: 8px; }
+    .progress-track { width: 100%; height: 8px; background: #eaecf0; border-radius: 999px; overflow: hidden; border: 1px solid #e5e7eb; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1f6a5a, #2f8f7a); border-radius: 999px; transition: width .25s ease; }
+    .progress-fill.indeterminate { width: 35%; animation: progress-slide 1.1s infinite ease-in-out; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 11px; color: var(--muted); }
+    @keyframes progress-slide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+
+    /* Inline message */
+    .msg { padding: 10px 12px; border-radius: 7px; font-size: 13px; margin-top: 12px; }
+    .msg.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecdca; }
+    .msg.success { background: #ecfdf3; color: #027a48; border: 1px solid #abefc6; }
+    .msg.info { background: #f8f9fc; color: #475467; border: 1px solid var(--line); }
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--mono); }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    .divider { height: 1px; background: var(--line); margin: 16px 0; }
+    details summary { cursor: pointer; font-size: 12px; color: #475467; font-weight: 600; }
+    details pre {
+      margin: 8px 0 0; padding: 10px; background: #f8f9fc; border: 1px solid var(--line);
+      border-radius: 6px; overflow: auto; font-size: 11px; font-family: var(--mono);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .small-link { font-size: 12px; color: var(--accent); text-decoration: none; }
+    .small-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Clipper</h1>
+      <p>Download &rarr; clip &rarr; publish</p>
+    </div>
+    <div class="config-badges" id="configBadges">
+      <span class="badge">Loading config...</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>New download</h2>
+            <div class="sub">Fetch a source video with yt-dlp</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="dlUrl">Video URL</label>
+            <input type="url" id="dlUrl" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="dlMaxHeight">Max height</label>
+              <input type="number" id="dlMaxHeight" value="1080" min="144" step="1" />
+            </div>
+            <div class="field">
+              <label for="dlCookiesBrowser">Cookies from browser</label>
+              <input type="text" id="dlCookiesBrowser" placeholder="chrome / firefox / edge" />
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="dlForce" /> Force re-download</label>
+          <div class="actions">
+            <button class="primary" id="btnDownload">Download</button>
+          </div>
+          <div id="dlMsg"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Videos</h2>
+            <div class="sub">Work directory manifests</div>
+          </div>
+          <button class="btn-sm" id="btnRefreshVideos">Refresh</button>
+        </div>
+        <ul class="video-list" id="videoList">
+          <li class="empty">Loading...</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Jobs</h2>
+            <div class="sub">Background task status</div>
+          </div>
+          <button class="btn-sm" id="btnRefreshJobs">Refresh</button>
+        </div>
+        <ul class="jobs-list" id="jobsList">
+          <li class="empty">No jobs yet.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" id="detailPanel">
+        <div class="panel-header">
+          <div>
+            <h2 id="detailTitle">Video details</h2>
+            <div class="sub" id="detailSub">Select a video to manage clips and publishing.</div>
+          </div>
+          <a id="detailSourceLink" class="small-link" href="#" target="_blank" style="display:none">Open source</a>
+        </div>
+        <div class="panel-body" id="detailBody">
+          <div class="detail-empty">
+            <h3>No video selected</h3>
+            <p>Download a video or pick one from the list.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const state = {
+      config: null,
+      videos: [],
+      selectedId: null,
+      selected: null,
+      integrations: null,
+      jobs: [],
+      pollTimer: null,
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtDuration(sec) {
+      if (sec == null || isNaN(sec)) return '-';
+      sec = Math.round(Number(sec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
+    }
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      try { return new Date(iso).toLocaleString(); } catch { return iso; }
+    }
+    function msg(el, text, kind='info') {
+      if (!text) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="msg ${kind}">${esc(text)}</div>`;
+    }
+    async function api(path, opts={}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : null; } catch { data = { detail: text }; }
+      if (!res.ok) {
+        const detail = data && (data.detail || data.message) || `Request failed (${res.status})`;
+        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      }
+      return data;
+    }
+
+    async function loadConfig() {
+      try {
+        state.config = await api('/api/config');
+        renderConfig();
+      } catch (e) {
+        $('configBadges').innerHTML = `<span class="badge missing">Config error</span>`;
+      }
+    }
+    function renderConfig() {
+      const c = state.config || {};
+      const bits = [];
+      bits.push(`<span class="badge ${c.postiz_api_key_set ? 'ok' : 'missing'}">Postiz key: ${c.postiz_api_key_set ? 'set' : 'missing'}</span>`);
+      bits.push(`<span class="badge ${c.pyannote_auth_token_set ? 'ok' : 'missing'}">Pyannote: ${c.pyannote_auth_token_set ? 'set' : 'not set'}</span>`);
+      bits.push(`<span class="badge" title="${esc(c.work_dir || '')}">Work: ${esc(c.work_dir || 'work')}</span>`);
+      $('configBadges').innerHTML = bits.join('');
+    }
+
+    async function loadVideos() {
+      try {
+        const data = await api('/api/videos');
+        state.videos = data.videos || [];
+        renderVideoList();
+        // keep selection fresh
+        if (state.selectedId) {
+          const found = state.videos.find(v => v.video_id === state.selectedId);
+          if (found) { /* will reload detail on demand */ }
+        }
+      } catch (e) {
+        $('videoList').innerHTML = `<li class="empty">Failed to load videos: ${esc(e.message)}</li>`;
+      }
+    }
+    function renderVideoList() {
+      const el = $('videoList');
+      if (!state.videos.length) {
+        el.innerHTML = '<li class="empty">No videos yet. Download one to get started.</li>';
+        return;
+      }
+      el.innerHTML = state.videos.map(v => {
+        const active = v.video_id === state.selectedId ? 'active' : '';
+        const title = v.title || v.video_id;
+        const dur = v.duration ? fmtDuration(v.duration) : null;
+        const nclips = (v.clips || []).length;
+        const status = v.stages?.publish === 'done' ? 'published' : v.stages?.clip === 'done' ? 'clipped' : v.stages?.download === 'done' ? 'downloaded' : 'new';
+        return `<li class="video-item ${active}" data-id="${esc(v.video_id)}">
+          <div class="video-title">${esc(title)}</div>
+          <div class="video-meta">
+            <span>${esc(v.video_id)}</span>
+            ${dur ? `<span>${esc(dur)}</span>` : ''}
+            <span>${nclips} clip${nclips === 1 ? '' : 's'}</span>
+            <span>${esc(status)}</span>
+          </div>
+        </li>`;
+      }).join('');
+      el.querySelectorAll('.video-item').forEach(item => {
+        item.addEventListener('click', () => selectVideo(item.dataset.id));
+      });
+    }
+
+    async function selectVideo(videoId) {
+      state.selectedId = videoId;
+      renderVideoList();
+      $('detailSub').textContent = 'Loading...';
+      try {
+        state.selected = await api(`/api/videos/${encodeURIComponent(videoId)}`);
+        renderDetail();
+      } catch (e) {
+        $('detailBody').innerHTML = `<div class="msg error">${esc(e.message)}</div>`;
+      }
+    }
+
+    function renderDetail() {
+      const v = state.selected;
+      if (!v) return;
+      const title = v.title || v.video_id;
+      $('detailTitle').textContent = title;
+      $('detailSub').textContent = v.webpage_url || v.url || v.video_id;
+      const srcLink = $('detailSourceLink');
+      if (v.webpage_url || v.url) { srcLink.href = v.webpage_url || v.url; srcLink.style.display = ''; }
+      else { srcLink.style.display = 'none'; }
+
+      const stages = v.stages || {};
+      const stagePill = (name) => {
+        const st = stages[name];
+        const cls = st === 'done' ? 'done' : st ? 'partial' : '';
+        return `<span class="stage-pill ${cls}">${name}: ${esc(st || 'pending')}</span>`;
+      };
+
+      const clips = v.clips || [];
+      const clipsHtml = clips.length ? `
+        <div class="clips-grid">
+          ${clips.map(c => renderClipCard(v.video_id, c)).join('')}
+        </div>
+      ` : `<div class="muted" style="font-size:13px;">No clips rendered yet. Use the form below to generate clips.</div>`;
+
+      $('detailBody').innerHTML = `
+        <div class="meta-grid">
+          <div class="meta-item"><div class="k">Video ID</div><div class="v mono">${esc(v.video_id)}</div></div>
+          <div class="meta-item"><div class="k">Channel</div><div class="v">${esc(v.channel || '-')}</div></div>
+          <div class="meta-item"><div class="k">Duration</div><div class="v">${esc(fmtDuration(v.duration))}</div></div>
+          <div class="meta-item"><div class="k">Clips</div><div class="v">${clips.length}</div></div>
+          <div class="meta-item"><div class="k">Updated</div><div class="v">${esc(fmtDate(v.updated_at))}</div></div>
+          <div class="meta-item"><div class="k">Work dir</div><div class="v mono">${esc(v.video_dir || '')}</div></div>
+        </div>
+        <div class="stages">
+          ${stagePill('download')}
+          ${stagePill('clip')}
+          ${stagePill('publish')}
+        </div>
+
+        <div class="section-title">
+          <span>Clips</span>
+          <span class="muted" style="font-weight:400;">${clips.length} rendered</span>
+        </div>
+        ${clipsHtml}
+
+        <div class="section-title"><span>Generate clips</span></div>
+        ${renderClipForm(v)}
+
+        <div class="section-title"><span>Publish</span></div>
+        ${renderPublishForm(v)}
+      `;
+
+      bindClipForm(v);
+      bindPublishForm(v);
+    }
+
+    function renderClipCard(videoId, c) {
+      const src = `/api/videos/${encodeURIComponent(videoId)}/clips/${encodeURIComponent(c.index)}/file`;
+      const posts = c.posts || [];
+      const posted = posts.length;
+      const vert = c.vertical ? 'vertical' : '';
+      return `
+        <div class="clip-card">
+          <video class="clip-video ${vert}" controls preload="metadata" src="${src}"></video>
+          <div class="clip-body">
+            <div class="clip-top">
+              <div class="clip-name">#${esc(c.index)} ${esc(c.title || 'Clip')}</div>
+              <div class="clip-time">${esc(fmtDuration(c.start_time))} - ${esc(fmtDuration(c.end_time))}</div>
+            </div>
+            <div class="clip-text">${esc(c.text || '(no transcript excerpt)')}</div>
+            <div class="clip-foot">
+              <span class="pill">${esc((c.duration || 0).toFixed ? c.duration.toFixed(1) : c.duration)}s</span>
+              ${c.vertical ? '<span class="pill">9:16</span>' : '<span class="pill">source aspect</span>'}
+              ${posted ? `<span class="pill ok">posted ${posted}</span>` : '<span class="pill warn">not posted</span>'}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderClipForm(v) {
+      return `
+        <div class="row-3">
+          <div class="field"><label for="clMax">Max clips</label><input type="number" id="clMax" value="5" min="1" /></div>
+          <div class="field"><label for="clMinDur">Min duration (s)</label><input type="number" id="clMinDur" value="20" min="0" /></div>
+          <div class="field"><label for="clMaxDur">Max duration (s)</label><input type="number" id="clMaxDur" value="120" min="1" /></div>
+        </div>
+        <div class="row-3">
+          <div class="field"><label for="clTarget">Target duration (s)</label><input type="number" id="clTarget" placeholder="60" min="1" /></div>
+          <div class="field"><label for="clModel">WhisperX model</label>
+            <select id="clModel">
+              <option value="">Auto</option>
+              <option value="tiny">tiny</option>
+              <option value="base">base</option>
+              <option value="small">small</option>
+              <option value="medium">medium</option>
+              <option value="large-v1">large-v1</option>
+              <option value="large-v2">large-v2</option>
+            </select>
+          </div>
+          <div class="field"><label for="clDevice">Device</label>
+            <select id="clDevice">
+              <option value="">Auto</option>
+              <option value="cpu">cpu</option>
+              <option value="cuda">cuda</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="clLang">Language (ISO 639-1)</label><input type="text" id="clLang" placeholder="auto (e.g. en)" /></div>
+          <div class="field" style="display:flex; align-items:flex-end; padding-bottom:14px;">
+            <label class="check" style="margin:0;"><input type="checkbox" id="clVertical" /> Vertical 9:16 (needs Pyannote)</label>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="clForce" /> Force re-transcribe / re-render</label>
+        <div class="actions">
+          <button class="primary" id="btnClip">Generate clips</button>
+          <span class="hint">Runs in background. Transcription can take several minutes.</span>
+        </div>
+        <div id="clipMsg"></div>
+      `;
+    }
+
+    function renderPublishForm(v) {
+      const defaultHashtags = (state.config && state.config.default_hashtags) || '';
+      return `
+        <div class="field">
+          <label>Channels</label>
+          <div class="actions" style="margin-top:0; margin-bottom:8px;">
+            <button class="btn-sm" id="btnLoadIntegrations">Load channels from Postiz</button>
+            <span class="hint" id="intStatus">Select which connected channels to publish to.</span>
+          </div>
+          <div id="integrationsBox" style="max-height:180px; overflow:auto; border:1px solid var(--line); border-radius:7px; padding:8px 10px; background:#fcfcfd;">
+            <span class="muted" style="font-size:12px;">Channels not loaded.</span>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="pubType">Post type</label>
+            <select id="pubType">
+              <option value="draft" selected>draft (safe)</option>
+              <option value="schedule">schedule</option>
+              <option value="now">now (publishes immediately)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pubStart">Start (ISO 8601)</label>
+            <input type="text" id="pubStart" placeholder="2026-01-05T09:00:00Z" />
+          </div>
+          <div class="field">
+            <label for="pubInterval">Interval (hours)</label>
+            <input type="number" id="pubInterval" value="24" min="0" step="1" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="pubHashtags">Hashtags</label><input type="text" id="pubHashtags" value="${esc(defaultHashtags)}" placeholder="#shorts #podcast" /></div>
+          <div class="field"><label for="pubLimit">Publish limit (clips)</label><input type="number" id="pubLimit" placeholder="all" min="1" /></div>
+        </div>
+        <div class="field"><label for="pubSignature">Signature / CTA</label><input type="text" id="pubSignature" placeholder="Full episode: https://..." /></div>
+        <div class="field">
+          <label for="pubOverrides">Settings overrides (JSON, optional)</label>
+          <textarea id="pubOverrides" placeholder='{"tiktok": {"privacy_level": "SELF_ONLY"}, "youtube": {"type": "unlisted"}}'></textarea>
+          <div class="hint">Per-platform or per-integration-id settings. Leave empty to use defaults.</div>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="pubAdjust" /> Ask Postiz to adjust/encode media</label>
+          <label class="check"><input type="checkbox" id="pubForce" /> Force re-upload / recreate posts</label>
+          <label class="check"><input type="checkbox" id="pubDryRun" /> Dry run (no upload, no post creation)</label>
+        </div>
+        <div class="actions">
+          <button class="primary" id="btnPublish">Publish</button>
+          <span class="hint">Creates one Postiz request per clip.</span>
+        </div>
+        <div id="pubMsg"></div>
+        <div id="pubResult"></div>
+      `;
+    }
+
+    function bindClipForm(v) {
+      $('btnClip').addEventListener('click', async () => {
+        const btn = $('btnClip');
+        const out = $('clipMsg');
+        btn.disabled = true;
+        msg(out, 'Starting clip job...', 'info');
+        try {
+          const payload = {
+            video_id: v.video_id,
+            max_clips: Number($('clMax').value || 5),
+            min_duration: Number($('clMinDur').value || 20),
+            max_duration: Number($('clMaxDur').value || 120),
+            target_duration: $('clTarget').value ? Number($('clTarget').value) : null,
+            model_size: $('clModel').value || null,
+            device: $('clDevice').value || null,
+            language: $('clLang').value || null,
+            vertical: $('clVertical').checked,
+            force: $('clForce').checked,
+          };
+          const job = await api('/api/jobs/clip', { method: 'POST', body: JSON.stringify(payload) });
+          msg(out, `Job ${job.id} queued. Watch the Jobs panel for progress.`, 'success');
+          startPolling();
+          await loadJobs();
+        } catch (e) {
+          msg(out, e.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    function bindPublishForm(v) {
+      $('btnLoadIntegrations').addEventListener('click', loadIntegrations);
+      $('btnPublish').addEventListener('click', async () => {
+        const btn = $('btnPublish');
+        const out = $('pubMsg');
+        const resBox = $('pubResult');
+        resBox.innerHTML = '';
+        btn.disabled = true;
+        msg(out, 'Starting publish job...', 'info');
+        try {
+          const integrationIds = getSelectedIntegrationIds();
+          const overridesText = $('pubOverrides').value.trim();
+          let overrides = undefined;
+          if (overridesText) {
+            try { overrides = JSON.parse(overridesText); }
+            catch (e) { throw new Error('Settings overrides is not valid JSON: ' + e.message); }
+          }
+          const selectAllChecked = $('pubSelectAll') && $('pubSelectAll').checked;
+          const payload = {
+            video_id: v.video_id,
+            integration_ids: (!selectAllChecked && integrationIds.length) ? integrationIds : null,
+            select_all: !!selectAllChecked,
+            post_type: $('pubType').value,
+            start: $('pubStart').value.trim() || null,
+            interval_hours: Number($('pubInterval').value || 24),
+            hashtags: $('pubHashtags').value,
+            publish_limit: $('pubLimit').value ? Number($('pubLimit').value) : null,
+            signature: $('pubSignature').value,
+            overrides: overrides || {},
+            adjust: $('pubAdjust').checked,
+            force: $('pubForce').checked,
+            dry_run: $('pubDryRun').checked,
+          };
+
+          if (!selectAllChecked && integrationIds.length === 0) {
+            if (hasIntegrationsLoaded()) {
+              throw new Error('Select at least one channel, or use "Select all".');
+            }
+            const useAll = confirm('No channels were loaded/selected. Publish to ALL connected channels?');
+            if (!useAll) throw new Error('Load channels and select at least one.');
+            payload.select_all = true;
+          }
+
+          const job = await api('/api/jobs/publish', { method: 'POST', body: JSON.stringify(payload) });
+          msg(out, `Job ${job.id} queued. Watch the Jobs panel for progress.`, 'success');
+          startPolling();
+          await loadJobs();
+        } catch (e) {
+          msg(out, e.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    function hasIntegrationsLoaded() {
+      return Array.isArray(state.integrations);
+    }
+    function getSelectedIntegrationIds() {
+      return Array.from(document.querySelectorAll('.int-check:checked')).map(el => el.value);
+    }
+
+    async function loadIntegrations() {
+      const box = $('integrationsBox');
+      const status = $('intStatus');
+      status.textContent = 'Loading...';
+      try {
+        const data = await api('/api/integrations');
+        state.integrations = data.integrations || [];
+        if (!state.integrations.length) {
+          box.innerHTML = '<span class="muted" style="font-size:12px;">No connected channels found in this Postiz workspace.</span>';
+          status.textContent = 'No channels found.';
+          return;
+        }
+        const rows = state.integrations.map(it => {
+          const id = it.id || '';
+          const name = it.name || it.identifier || id;
+          const platform = it.identifier || '';
+          const profile = it.profile || it.username || '';
+          const disabled = it.disabled ? ' (disabled)' : '';
+          return `<label class="check" style="margin:6px 0;">
+            <input type="checkbox" class="int-check" value="${esc(id)}" />
+            <span><strong>${esc(platform)}</strong> — ${esc(name)}${profile ? ` <span class="muted">(${esc(profile)})</span>` : ''}<span class="muted">${esc(disabled)}</span>
+            <span class="muted mono" style="font-size:11px;"> ${esc(id)}</span></span>
+          </label>`;
+        }).join('');
+        box.innerHTML = `
+          <label class="check" style="margin:6px 0; padding-bottom:8px; border-bottom:1px solid #eef0f4;">
+            <input type="checkbox" id="pubSelectAll" />
+            <span><strong>Select all</strong> <span class="muted">(publish to every loaded channel)</span></span>
+          </label>
+          ${rows}
+        `;
+        const selectAll = $('pubSelectAll');
+        selectAll.addEventListener('change', () => {
+          document.querySelectorAll('.int-check').forEach(cb => { cb.checked = selectAll.checked; });
+        });
+        status.textContent = `${state.integrations.length} channel(s) loaded.`;
+      } catch (e) {
+        status.textContent = 'Failed to load channels.';
+        box.innerHTML = `<div class="msg error" style="margin:0;">${esc(e.message)}</div>`;
+      }
+    }
+
+    async function loadJobs() {
+      try {
+        const data = await api('/api/jobs');
+        state.jobs = data.jobs || [];
+        renderJobs();
+        // if a selected video has a finished job, refresh detail
+        const relevant = state.jobs.find(j => j.video_id === state.selectedId && (j.status === 'done' || j.status === 'error'));
+        // no-op; we refresh on poll transitions below
+      } catch (e) {
+        // ignore transient poll errors
+      }
+    }
+
+    function renderJobs() {
+      const el = $('jobsList');
+      if (!state.jobs.length) {
+        el.innerHTML = '<li class="empty">No jobs yet.</li>';
+        return;
+      }
+      el.innerHTML = state.jobs.slice(0, 20).map(j => {
+        const showBar = j.status === 'running' || j.status === 'queued' || (j.status === 'done' && j.progress != null);
+        const pct = j.status === 'done' ? 100 : (j.progress != null ? Math.max(0, Math.min(100, j.progress)) : null);
+        const indeterminate = (j.status === 'running' || j.status === 'queued') && pct == null;
+        const label = j.progress_label || j.message || (j.status === 'queued' ? 'Queued...' : '');
+        const count = (j.total > 0) ? `${j.current || 0}/${j.total}` : '';
+        const pctText = pct != null ? `${Math.round(pct)}%` : (indeterminate ? 'Working...' : '');
+        return `
+        <li class="job-item">
+          <div class="job-top">
+            <span class="job-kind">${esc(j.kind)}${j.video_id ? ` <span class="muted mono">${esc(j.video_id)}</span>` : ''}</span>
+            <span class="job-status ${esc(j.status)}">${esc(j.status)}</span>
+          </div>
+          <div class="job-msg">${esc(j.message || '')}</div>
+          ${showBar ? `
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill ${indeterminate ? 'indeterminate' : ''}" style="${indeterminate ? '' : `width:${pct}%;`}"></div>
+            </div>
+            <div class="progress-meta">
+              <span>${esc(label)}</span>
+              <span>${esc([count, pctText].filter(Boolean).join(' · '))}</span>
+            </div>
+          </div>` : ''}
+          ${j.error ? `<div class="job-err">${esc(j.error)}</div>` : ''}
+          ${j.result && j.result.publish ? renderPublishResultSummary(j.result.publish) : ''}
+        </li>`;
+      }).join('');
+    }
+
+    function renderPublishResultSummary(pub) {
+      if (!pub) return '';
+      const parts = [];
+      parts.push(`created: ${pub.published || 0}`);
+      if (pub.skipped_clips) parts.push(`skipped: ${pub.skipped_clips}`);
+      if (pub.deferred_clips) parts.push(`deferred: ${pub.deferred_clips}`);
+      if (pub.errors && pub.errors.length) parts.push(`errors: ${pub.errors.length}`);
+      let html = `<div class="job-msg" style="margin-top:4px;"><span class="mono">${esc(parts.join(' | '))}</span></div>`;
+      if (pub.previews && pub.previews.length) {
+        html += `<details style="margin-top:6px;"><summary>Dry-run payloads (${pub.previews.length})</summary><pre>${esc(JSON.stringify(pub.previews, null, 2))}</pre></details>`;
+      }
+      if (pub.errors && pub.errors.length) {
+        html += `<details style="margin-top:6px;"><summary>Errors</summary><pre>${esc(pub.errors.join('\n'))}</pre></details>`;
+      }
+      return html;
+    }
+
+    let lastJobStates = {};
+    function startPolling() {
+      if (state.pollTimer) return;
+      state.pollTimer = setInterval(poll, 2000);
+    }
+    function stopPolling() {
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    }
+    async function poll() {
+      await loadJobs();
+      let anyRunning = false;
+      let finishedNow = false;
+      for (const j of state.jobs) {
+        const prev = lastJobStates[j.id];
+        if (j.status === 'running' || j.status === 'queued') anyRunning = true;
+        if (prev && prev !== j.status && (j.status === 'done' || j.status === 'error')) finishedNow = true;
+        lastJobStates[j.id] = j.status;
+      }
+      if (finishedNow) {
+        await loadVideos();
+        if (state.selectedId) {
+          try { state.selected = await api(`/api/videos/${encodeURIComponent(state.selectedId)}`); renderDetail(); } catch {}
+        } else {
+          // if a download finished and we have no selection, select newest
+          const done = state.jobs.find(j => j.status === 'done' && j.kind === 'download' && j.result && j.result.video_id);
+          if (done) await selectVideo(done.result.video_id);
+        }
+      }
+      if (!anyRunning) stopPolling();
+    }
+
+    // Download
+    $('btnDownload').addEventListener('click', async () => {
+      const btn = $('btnDownload');
+      const out = $('dlMsg');
+      const url = $('dlUrl').value.trim();
+      if (!url) { msg(out, 'Paste a video URL first.', 'error'); return; }
+      btn.disabled = true;
+      msg(out, 'Starting download job...', 'info');
+      try {
+        const job = await api('/api/jobs/download', {
+          method: 'POST',
+          body: JSON.stringify({
+            url,
+            max_height: Number($('dlMaxHeight').value || 1080),
+            cookies_from_browser: $('dlCookiesBrowser').value.trim() || null,
+            force: $('dlForce').checked,
+          }),
+        });
+        msg(out, `Job ${job.id} queued. Download runs in the background.`, 'success');
+        $('dlUrl').value = '';
+        startPolling();
+        await loadJobs();
+      } catch (e) {
+        msg(out, e.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btnRefreshVideos').addEventListener('click', async () => { await loadVideos(); if (state.selectedId) await selectVideo(state.selectedId); });
+    $('btnRefreshJobs').addEventListener('click', loadJobs);
+
+    // Init
+    (async function init() {
+      await loadConfig();
+      await loadVideos();
+      await loadJobs();
+      // auto-select first video
+      if (state.videos.length) await selectVideo(state.videos[0].video_id);
+      // resume polling if there are running jobs
+      if (state.jobs.some(j => j.status === 'running' || j.status === 'queued')) startPolling();
+    })();
+  </script>
+</body>
+</html>

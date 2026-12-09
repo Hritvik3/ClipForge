@@ -1,0 +1,4 @@
+# Core pipeline: download (yt-dlp) and publish (Postiz).
+# ClipsAI is optional and heavy; install it with:
+#   pip install -r requirements-clips.txt
+-e .

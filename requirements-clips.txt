@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# ClipsAI + WhisperX. These pull torch, pyannote, sentence-transformers, etc.
+clipsai>=0.2.1
+whisperx @ git+https://github.com/m-bain/whisperx.git
+
+# libmagic is required by ClipsAI's python-magic dependency. On Windows the
+# python-magic package cannot find the DLL, so install the bundled wheel.
+python-magic-bin; sys_platform == "win32"

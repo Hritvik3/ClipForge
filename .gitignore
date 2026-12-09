@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+
+# Pipeline output
+work/
+work_test/
+*.log
+
+# Local scratch files
+videofile_source.txt
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
