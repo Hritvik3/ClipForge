@@ -243,6 +243,7 @@
     .job-status.running { background: #eff8ff; color: #175cd3; }
     .job-status.done { background: #ecfdf3; color: #027a48; }
     .job-status.error { background: #fef3f2; color: #b42318; }
+    .job-status.cancelled { background: #f2f4f7; color: #667085; }
     .job-msg { color: #475467; word-break: break-word; }
     .job-err { color: var(--danger); margin-top: 4px; white-space: pre-wrap; font-family: var(--mono); font-size: 11px; max-height: 90px; overflow: auto; }
     .progress-wrap { margin-top: 8px; }
@@ -814,11 +815,15 @@
         const label = j.progress_label || j.message || (j.status === 'queued' ? 'Queued...' : '');
         const count = (j.total > 0) ? `${j.current || 0}/${j.total}` : '';
         const pctText = pct != null ? `${Math.round(pct)}%` : (indeterminate ? 'Working...' : '');
+        const canStop = j.status === 'running' || j.status === 'queued';
         return `
         <li class="job-item">
           <div class="job-top">
             <span class="job-kind">${esc(j.kind)}${j.video_id ? ` <span class="muted mono">${esc(j.video_id)}</span>` : ''}</span>
-            <span class="job-status ${esc(j.status)}">${esc(j.status)}</span>
+            <span style="display:flex; gap:8px; align-items:center;">
+              ${canStop ? `<button class="btn-sm" data-cancel-job="${esc(j.id)}" style="padding:3px 8px; font-size:11px;">Stop</button>` : ''}
+              <span class="job-status ${esc(j.status)}">${esc(j.status)}</span>
+            </span>
           </div>
           <div class="job-msg">${esc(j.message || '')}</div>
           ${showBar ? `
@@ -835,6 +840,21 @@
           ${j.result && j.result.publish ? renderPublishResultSummary(j.result.publish) : ''}
         </li>`;
       }).join('');
+      el.querySelectorAll('[data-cancel-job]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-cancel-job');
+          btn.disabled = true;
+          btn.textContent = 'Stopping...';
+          try {
+            await api(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+            await loadJobs();
+          } catch (e) {
+            btn.disabled = false;
+            btn.textContent = 'Stop';
+            alert(e.message);
+          }
+        });
+      });
     }
 
     function renderPublishResultSummary(pub) {
@@ -869,7 +889,7 @@
       for (const j of state.jobs) {
         const prev = lastJobStates[j.id];
         if (j.status === 'running' || j.status === 'queued') anyRunning = true;
-        if (prev && prev !== j.status && (j.status === 'done' || j.status === 'error')) finishedNow = true;
+        if (prev && prev !== j.status && (j.status === 'done' || j.status === 'error' || j.status === 'cancelled')) finishedNow = true;
         lastJobStates[j.id] = j.status;
       }
       if (finishedNow) {

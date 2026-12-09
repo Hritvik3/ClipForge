@@ -18,6 +18,10 @@ from .clipping import generate_clips
 from .config import Settings, load_settings
 from .downloader import download
 from .errors import ClipperError
+
+
+class JobCancelledError(ClipperError):
+    """Raised when a user cancels a running job."""
 from .manifest import Manifest, ManifestError
 from .post_builder import load_overrides
 from .postiz import PostizClient
@@ -82,7 +86,7 @@ def load_manifest(work_dir: Path, video_id: str) -> Manifest:
 class Job:
     id: str
     kind: str
-    status: str = "queued"  # queued|running|done|error
+    status: str = "queued"  # queued|running|done|error|cancelled
     message: str = ""
     result: dict[str, Any] | None = None
     error: str | None = None
@@ -92,6 +96,7 @@ class Job:
     progress_label: str = ""
     current: int = 0
     total: int = 0
+    cancel_requested: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -107,6 +112,7 @@ class Job:
             "progress_label": self.progress_label,
             "current": self.current,
             "total": self.total,
+            "cancel_requested": self.cancel_requested,
         }
 
 
@@ -132,6 +138,17 @@ class JobManager:
         jobs.reverse()
         return [j.to_dict() for j in jobs]
 
+    def cancel(self, job_id: str) -> Job | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if not job:
+                return None
+            if job.status in {"queued", "running"}:
+                job.cancel_requested = True
+                job.message = "Cancellation requested..."
+                job.logs.append("Cancellation requested by user.")
+            return job
+
     def _append_log(self, job: Job, message: str) -> None:
         with self._lock:
             job.logs.append(message)
@@ -148,6 +165,8 @@ class JobManager:
         percent: float | None = None,
     ) -> None:
         with self._lock:
+            if job.cancel_requested:
+                raise JobCancelledError("Job cancelled by user.")
             if current is not None:
                 job.current = current
             if total is not None:
@@ -159,15 +178,28 @@ class JobManager:
             elif job.total > 0:
                 job.progress = max(0.0, min(100.0, (job.current / job.total) * 100.0))
 
+    def raise_if_cancelled(self, job: Job) -> None:
+        with self._lock:
+            cancelled = job.cancel_requested
+        if cancelled:
+            raise JobCancelledError("Job cancelled by user.")
+
     def run(self, job: Job, fn) -> Job:
         def target() -> None:
             job.status = "running"
             self._append_log(job, f"Starting {job.kind}...")
             try:
+                self.raise_if_cancelled(job)
                 result = fn(lambda msg: self._append_log(job, str(msg)))
+                self.raise_if_cancelled(job)
                 job.result = result if isinstance(result, dict) else {"value": result}
                 job.status = "done"
                 self._append_log(job, f"{job.kind} finished.")
+            except JobCancelledError:
+                job.status = "cancelled"
+                job.error = None
+                job.progress_label = "Cancelled"
+                self._append_log(job, "Job cancelled by user.")
             except ClipperError as exc:
                 job.status = "error"
                 job.error = str(exc)
@@ -429,6 +461,13 @@ def create_app(settings: Settings | None = None):
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str):
         job = jobs.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return job.to_dict()
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_job(job_id: str):
+        job = jobs.cancel(job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
         return job.to_dict()
